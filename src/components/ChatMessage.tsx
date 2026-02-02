@@ -1,11 +1,12 @@
-import { StyleSheet, View, Text } from 'react-native';
+import { StyleSheet, View, Text, TouchableOpacity } from 'react-native';
 import { Message } from '@/types';
 
 interface ChatMessageProps {
   message: Message;
+  onRetry?: (id: string) => void;
 }
 
-export function ChatMessage({ message }: ChatMessageProps) {
+export function ChatMessage({ message, onRetry }: ChatMessageProps) {
   const isUser = message.role === 'user';
   const time = new Date(message.timestamp).toLocaleTimeString([], {
     hour: '2-digit',
@@ -20,10 +21,19 @@ export function ChatMessage({ message }: ChatMessageProps) {
         </Text>
         <Text style={styles.content}>{message.content}</Text>
         {message.status === 'pending' && (
-          <Text style={styles.pending}>Sending...</Text>
+          <View style={styles.statusContainer}>
+            <Text style={styles.pending}>⏳ Sending...</Text>
+          </View>
         )}
         {message.status === 'failed' && (
-          <Text style={styles.failed}>Failed to send</Text>
+          <View style={styles.statusContainer}>
+            <Text style={styles.failed}>⚠️ Failed</Text>
+            {onRetry && (
+              <TouchableOpacity onPress={() => onRetry(message.id)} style={styles.retryButton}>
+                <Text style={styles.retryText}>Retry</Text>
+              </TouchableOpacity>
+            )}
+          </View>
         )}
       </View>
     </View>
@@ -69,14 +79,29 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 22,
   },
+  statusContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 6,
+    gap: 8,
+  },
   pending: {
     color: '#888',
     fontSize: 12,
-    marginTop: 4,
   },
   failed: {
     color: '#ff4444',
     fontSize: 12,
-    marginTop: 4,
+  },
+  retryButton: {
+    backgroundColor: 'rgba(255,68,68,0.2)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 4,
+  },
+  retryText: {
+    color: '#ff4444',
+    fontSize: 12,
+    fontWeight: '600',
   },
 });

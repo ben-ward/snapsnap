@@ -40,6 +40,31 @@ export function useConversation() {
     []
   );
 
+  // Get all pending messages (for retry on reconnect)
+  const getPendingMessages = useCallback(() => {
+    return messages.filter((msg) => msg.status === 'pending' && msg.role === 'user');
+  }, [messages]);
+
+  // Mark all pending as failed
+  const markPendingAsFailed = useCallback(() => {
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.status === 'pending' ? { ...msg, status: 'failed' } : msg
+      )
+    );
+  }, []);
+
+  // Retry a failed message (changes status back to pending)
+  const retryMessage = useCallback((id: string) => {
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.id === id && msg.status === 'failed'
+          ? { ...msg, status: 'pending' }
+          : msg
+      )
+    );
+  }, []);
+
   const clearMessages = useCallback(() => {
     setMessages([]);
     saveMessages([]);
@@ -49,6 +74,9 @@ export function useConversation() {
     messages,
     addMessage,
     updateMessageStatus,
+    getPendingMessages,
+    markPendingAsFailed,
+    retryMessage,
     clearMessages,
   };
 }

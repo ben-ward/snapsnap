@@ -1,13 +1,16 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import {
   ExpoSpeechRecognitionModule,
   useSpeechRecognitionEvent,
 } from '@jamsch/expo-speech-recognition';
 
+const MAX_RECORDING_DURATION = 60000; // 60 seconds max
+
 export function useSpeechRecognition() {
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Handle speech results
   useSpeechRecognitionEvent('result', (event) => {
@@ -27,6 +30,15 @@ export function useSpeechRecognition() {
   useSpeechRecognitionEvent('end', () => {
     setIsListening(false);
   });
+
+  const stopListening = useCallback(() => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+    ExpoSpeechRecognitionModule.stop();
+    setIsListening(false);
+  }, []);
 
   const startListening = useCallback(async () => {
     try {
@@ -48,16 +60,16 @@ export function useSpeechRecognition() {
       });
       
       setIsListening(true);
+
+      // Auto-stop after max duration (edge case: very long speech)
+      timeoutRef.current = setTimeout(() => {
+        stopListening();
+      }, MAX_RECORDING_DURATION);
     } catch (err) {
       setError('Failed to start speech recognition');
       console.error(err);
     }
-  }, []);
-
-  const stopListening = useCallback(() => {
-    ExpoSpeechRecognitionModule.stop();
-    setIsListening(false);
-  }, []);
+  }, [stopListening]);
 
   return {
     isListening,

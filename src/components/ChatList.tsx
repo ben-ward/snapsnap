@@ -5,9 +5,10 @@ import { ChatMessage } from './ChatMessage';
 
 interface ChatListProps {
   messages: Message[];
+  onRetry?: (id: string) => void;
 }
 
-export function ChatList({ messages }: ChatListProps) {
+export function ChatList({ messages, onRetry }: ChatListProps) {
   const flatListRef = useRef<FlatList>(null);
 
   // Auto-scroll to bottom when new messages arrive
@@ -38,7 +39,7 @@ export function ChatList({ messages }: ChatListProps) {
       contentContainerStyle={styles.content}
       data={messages}
       keyExtractor={(item) => item.id}
-      renderItem={({ item }) => <ChatMessage message={item} />}
+      renderItem={({ item }) => <ChatMessage message={item} onRetry={onRetry} />}
       showsVerticalScrollIndicator={false}
     />
   );
