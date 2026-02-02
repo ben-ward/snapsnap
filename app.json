@@ -1,0 +1,55 @@
+{
+  "expo": {
+    "name": "SnapSnap",
+    "slug": "snapsnap",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "snapsnap",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#000000"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.snapsnap.app",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "SnapSnap needs microphone access to transcribe your voice messages.",
+        "NSSpeechRecognitionUsageDescription": "SnapSnap uses speech recognition to convert your voice to text.",
+        "NSCameraUsageDescription": "SnapSnap needs camera access to scan QR codes for pairing."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#000000"
+      },
+      "package": "com.snapsnap.app",
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "SnapSnap needs camera access to scan QR codes for pairing."
+        }
+      ],
+      [
+        "@jamsch/expo-speech-recognition",
+        {
+          "microphonePermission": "SnapSnap needs microphone access to transcribe your voice messages.",
+          "speechRecognitionPermission": "SnapSnap uses speech recognition to convert your voice to text."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
