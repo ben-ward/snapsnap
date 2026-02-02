@@ -15,8 +15,8 @@ SnapSnap is a mobile app (iOS/Android, built with Expo) that lets you talk to yo
 ## Core Features
 
 ### MVP
-- [ ] Push-to-talk voice input
-- [ ] Audio response playback (TTS from agent)
+- [ ] Push-to-talk voice input (on-device STT)
+- [ ] Voice response playback (on-device TTS)
 - [ ] QR code pairing with OpenClaw gateway
 - [ ] Secure token storage
 - [ ] Reconnection handling
@@ -27,6 +27,7 @@ SnapSnap is a mobile app (iOS/Android, built with Expo) that lets you talk to yo
 - [ ] Multiple instance support
 - [ ] Conversation history view
 - [ ] Haptic feedback
+- [ ] Optional cloud TTS for better voices (ElevenLabs, etc.)
 
 ---
 
@@ -34,9 +35,28 @@ SnapSnap is a mobile app (iOS/Android, built with Expo) that lets you talk to yo
 
 ### App Stack
 - **Framework:** Expo (React Native)
-- **Audio:** expo-av for recording/playback
-- **Storage:** expo-secure-store for tokens
+- **STT:** On-device speech recognition
+  - iOS: `SFSpeechRecognizer` (Speech framework)
+  - Android: `SpeechRecognizer` API
+  - Expo: `expo-speech-recognition` or `react-native-voice`
+- **TTS:** On-device text-to-speech
+  - iOS: `AVSpeechSynthesizer` (multiple Siri voices available)
+  - Android: `TextToSpeech` API (Google voices)
+  - Expo: `expo-speech`
+- **Storage:** `expo-secure-store` for tokens
 - **Network:** WebSocket to OpenClaw gateway
+
+### Why On-Device STT/TTS?
+
+| Benefit | Description |
+|---------|-------------|
+| **Low latency** | No audio over network — only text |
+| **Works offline** | Voice I/O works even with bad connection |
+| **Privacy** | Audio never leaves the device |
+| **Free** | No Whisper/ElevenLabs API costs |
+| **Simple** | Gateway just handles text, no audio processing |
+
+**Tradeoff:** Device voices aren't as expressive as ElevenLabs, but they're good enough for a personal assistant.
 
 ### Pairing Flow
 
@@ -61,36 +81,40 @@ SnapSnap is a mobile app (iOS/Android, built with Expo) that lets you talk to yo
        │                                      │
 ```
 
-### Voice Flow
+### Voice Flow (On-Device STT/TTS)
 
 ```
-┌─────────────┐                      ┌─────────────────┐
-│   Mobile    │                      │    Gateway      │
-│    App      │                      │   (OpenClaw)    │
-└─────────────┘                      └─────────────────┘
-       │                                      │
-       │  1. User holds PTT button            │
-       │                                      │
-       │  2. App records audio (opus/wav)     │
-       │                                      │
-       │  3. User releases button             │
-       │                                      │
-       │  4. Send audio to gateway ───────────▶
-       │     (base64 or binary WS frame)      │
-       │                                      │
-       │  5. Gateway transcribes (STT)        │
-       │                                      │
-       │  6. Agent processes message          │
-       │                                      │
-       │  7. Agent generates response         │
-       │                                      │
-       │  8. Gateway synthesizes (TTS)        │
-       │                                      │
-       ◀───── 9. Audio response returned ─────│
-       │                                      │
-       │  10. App plays audio                 │
-       │                                      │
+┌─────────────────────────────────────┐          ┌─────────────────┐
+│              Mobile App             │          │    Gateway      │
+│  ┌─────────┐  ┌─────┐  ┌─────────┐  │          │   (OpenClaw)    │
+│  │   STT   │  │     │  │   TTS   │  │          │                 │
+│  │ (local) │  │ App │  │ (local) │  │          │                 │
+│  └─────────┘  └─────┘  └─────────┘  │          └─────────────────┘
+└─────────────────────────────────────┘
+       │                                                │
+       │  1. User holds PTT button                      │
+       │                                                │
+       │  2. Device STT transcribes speech → text       │
+       │                                                │
+       │  3. User releases button                       │
+       │                                                │
+       │  4. Send TEXT to gateway ──────────────────────▶
+       │     (tiny payload, fast)                       │
+       │                                                │
+       │                              5. Agent processes│
+       │                                                │
+       │                              6. Agent responds │
+       │                                                │
+       ◀─────────────────── 7. TEXT response returned ──│
+       │                                                │
+       │  8. Device TTS speaks response                 │
+       │                                                │
 ```
+
+**Key insight:** Audio never hits the network. Only text is transmitted, which is:
+- Fast (few bytes vs megabytes of audio)
+- Resilient (works on 3G, bad WiFi)
+- Private (voice stays on device)
 
 ---
 
@@ -111,60 +135,90 @@ Document Tailscale as the primary path. It's free, easy, and secure.
 
 ## Gateway Requirements
 
-OpenClaw gateway needs to support:
+With on-device STT/TTS, gateway requirements are minimal:
 
 - [ ] QR code generation (web UI or CLI)
-- [ ] Voice client WebSocket role
-- [ ] Audio message handling (receive audio, return audio)
-- [ ] STT integration (whisper-cpp, Deepgram, etc.)
-- [ ] TTS integration (sherpa-onnx, ElevenLabs, etc.)
+- [ ] Voice client WebSocket role (or reuse existing operator role)
+- [ ] Text message handling (already exists!)
 
-### New Gateway Endpoint?
-Could add a dedicated voice endpoint:
+**No new audio infrastructure needed.** The gateway already handles text messages from operators. SnapSnap is essentially a voice-enabled operator client.
+
+### Message Format
+
+Could use existing message format:
+```json
+{
+  "type": "message",
+  "content": "What's on my calendar tomorrow?",
+  "source": "snapsnap"
+}
 ```
-POST /voice
-Content-Type: audio/opus
-
-<binary audio>
 
 Response:
-Content-Type: audio/opus
-
-<binary audio response>
+```json
+{
+  "type": "response", 
+  "content": "You have 3 events tomorrow: ...",
+  "source": "agent"
+}
 ```
 
-Or handle via existing WebSocket with new message types.
+---
+
+## Device Voice Options
+
+### iOS TTS Voices
+- **Siri voices** — Best quality, requires iOS 15+
+- **Enhanced voices** — Good quality, ~40MB download each
+- **Standard voices** — Decent, pre-installed
+
+### Android TTS Voices
+- **Google TTS** — Best quality on most devices
+- **Samsung TTS** — Good on Samsung devices
+- **Device default** — Varies widely
+
+### Voice Selection
+Let user pick their preferred voice in settings. Store preference, use it for all responses.
 
 ---
 
 ## Open Questions
 
-1. **Latency budget** — What's acceptable? <2s round-trip?
-2. **STT/TTS location** — On gateway or on device?
-3. **Streaming** — Stream TTS back as it generates?
-4. **Offline mode** — Queue messages when disconnected?
-5. **Multi-turn** — Keep conversation context?
+1. **Latency budget** — Target <1s from button release to TTS start
+2. **Streaming** — Stream STT results as user speaks? (live transcription)
+3. **Offline mode** — Queue messages when disconnected?
+4. **Multi-turn** — Keep conversation context? (probably yes, gateway handles this)
+5. **Interruption** — Can user interrupt TTS playback to speak again?
 
 ---
 
 ## Milestones
 
 ### Phase 1: Proof of Concept
-- Basic Expo app with PTT button
-- Record audio, send to test endpoint
-- Play back response audio
-- No pairing, hardcoded gateway
+- [ ] Basic Expo app with PTT button
+- [ ] On-device STT (speech → text)
+- [ ] On-device TTS (text → speech)
+- [ ] Hardcoded WebSocket to test gateway
+- [ ] Send text, receive text, speak it
 
 ### Phase 2: Pairing & Auth
-- QR code scanning
-- Secure token storage
-- Reconnection logic
+- [ ] QR code scanning (expo-camera or expo-barcode-scanner)
+- [ ] Parse gateway URL + token from QR
+- [ ] Secure token storage
+- [ ] Reconnection logic
+- [ ] Connection status indicator
 
 ### Phase 3: Polish
-- UI/UX refinement
-- Error handling
-- Background audio
-- App Store submission
+- [ ] UI/UX refinement (animations, feedback)
+- [ ] Voice selection settings
+- [ ] Error handling (network, permissions)
+- [ ] Haptic feedback on PTT
+- [ ] App icon and splash screen
+
+### Phase 4: Ship
+- [ ] TestFlight / Play Store internal testing
+- [ ] Documentation
+- [ ] App Store submission
 
 ---
 
@@ -175,12 +229,15 @@ Or handle via existing WebSocket with new message types.
 - ClawTalk
 - VoxClaw
 - PushClaw
+- Talkie
 
 ---
 
 ## Resources
 
-- [Expo Audio Docs](https://docs.expo.dev/versions/latest/sdk/audio/)
+- [expo-speech (TTS)](https://docs.expo.dev/versions/latest/sdk/speech/)
+- [expo-speech-recognition](https://github.com/jamsch/expo-speech-recognition)
+- [react-native-voice (alternative STT)](https://github.com/react-native-voice/voice)
 - [OpenClaw Nodes Docs](https://docs.openclaw.ai/nodes)
 - [Tailscale](https://tailscale.com/)
 
