@@ -12,6 +12,70 @@ SnapSnap is a mobile app (iOS/Android, built with Expo) that lets you talk to yo
 - Technical users who self-host
 - People who want voice AI with real integrations (not just chat)
 
+## Primary Use Case
+
+**Walking/Running** — Quick voice interactions while on the move.
+
+- Checking tasks and calendar
+- Adding reminders or notes
+- Quick questions to the agent
+- Hands-free, eyes-free operation (mostly)
+
+### UX Implications
+- **One-handed operation** — large PTT button, thumb-friendly
+- **Works with earbuds** — Bluetooth audio in/out
+- **Quick interactions** — optimized for short back-and-forth
+
+## UI Concept
+
+**Chat-style message history takes up most of the screen.**
+
+```
+┌─────────────────────────────┐
+│  SnapSnap        ● Connected│
+├─────────────────────────────┤
+│                             │
+│  ┌─────────────────────┐    │
+│  │ You (8:42 AM)       │    │
+│  │ What's on my        │    │
+│  │ calendar today?     │    │
+│  └─────────────────────┘    │
+│                             │
+│    ┌─────────────────────┐  │
+│    │ Kibo (8:42 AM)      │  │
+│    │ You have 3 events:  │  │
+│    │ • 10:30 Sell ESPP   │  │
+│    │ • 12:00 Pay David   │  │
+│    │ • 2:30 Run/Swim     │  │
+│    └─────────────────────┘  │
+│                             │
+│  ┌─────────────────────┐    │
+│  │ You (8:43 AM)       │    │
+│  │ Add "buy milk" to   │    │
+│  │ my grocery list     │    │
+│  └─────────────────────┘    │
+│                             │
+│    ┌─────────────────────┐  │
+│    │ Kibo (8:43 AM)      │  │
+│    │ Added "buy milk"    │  │
+│    │ to groceries.       │  │
+│    └─────────────────────┘  │
+│                             │
+├─────────────────────────────┤
+│  ┌───────────────────────┐  │
+│  │                       │  │
+│  │    🎤 Hold to Talk    │  │
+│  │                       │  │
+│  └───────────────────────┘  │
+└─────────────────────────────┘
+```
+
+- Messages scroll, most recent at bottom
+- User messages on left, agent on right (or vice versa)
+- PTT button is large and always visible at bottom
+- Connection status indicator at top
+- TTS plays automatically when agent responds
+
 ## Core Features
 
 ### MVP
