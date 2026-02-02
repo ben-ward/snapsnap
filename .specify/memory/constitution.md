@@ -1,50 +1,40 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# SnapSnap Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. On-Device Voice Processing
+All speech-to-text and text-to-speech processing happens on the device. Audio never leaves the phone. This ensures privacy, reduces latency, eliminates API costs, and works on poor connections. The gateway only receives and sends text.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### II. One-Handed Operation
+The app must be fully usable with one hand while walking or running. The PTT button must be large and thumb-reachable. No small tap targets. No gestures that require two hands. Visual feedback must be glanceable.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### III. Chat-Centric UI
+The message history takes up most of the screen. Users see the conversation flow (their transcribed speech + agent responses). This provides context, lets users verify transcription accuracy, and creates a familiar chat UX. The PTT button is always visible at the bottom.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### IV. Fast Interactions
+Target < 1 second from button release to TTS playback start. Optimize for short, quick exchanges. No unnecessary loading states. Connection status must be immediately visible. Interruption (PTT during TTS) must feel instant.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### V. Expo + Minimal Dependencies
+Built with Expo (React Native) for cross-platform iOS/Android from one codebase. Prefer Expo SDK modules over third-party libraries. Keep dependencies minimal. No native modules unless absolutely necessary.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+## Technical Constraints
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+- **Network**: Text-only over WebSocket (no audio streaming to server)
+- **Auth**: QR code pairing with secure token storage (expo-secure-store)
+- **Audio**: expo-speech for TTS, expo-speech-recognition or react-native-voice for STT
+- **State**: Local conversation history, persisted across sessions
+- **Target**: iOS 15+ and Android 10+
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+## Quality Standards
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+- App must work offline for voice I/O (only gateway connection needed for agent responses)
+- PTT button must respond within 50ms of touch
+- TTS interruption must stop audio within 100ms
+- Reconnection must be automatic and silent when possible
+- Error states must be clearly communicated but not block core functionality
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+This constitution guides all development decisions for SnapSnap. When in doubt, refer to the principles in order (I → V). Amendments require updating this document and noting the change.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-02-02 | **Last Amended**: 2026-02-02
