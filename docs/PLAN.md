@@ -182,13 +182,16 @@ Let user pick their preferred voice in settings. Store preference, use it for al
 
 ---
 
+## Decided
+
+- **Interruption** — Yes. Pressing PTT while TTS is playing stops playback and starts listening. Natural conversation flow.
+
 ## Open Questions
 
-1. **Latency budget** — Target <1s from button release to TTS start
+1. **Latency budget** — Target <1s from button release to TTS start?
 2. **Streaming** — Stream STT results as user speaks? (live transcription)
 3. **Offline mode** — Queue messages when disconnected?
 4. **Multi-turn** — Keep conversation context? (probably yes, gateway handles this)
-5. **Interruption** — Can user interrupt TTS playback to speak again?
 
 ---
 
